@@ -3,7 +3,7 @@ import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache'
 import { defaultData, defaultEducation, defaultProjects } from '@/content/defaults'
 import { publicView } from '@/data/merge'
 import type { PortfolioData } from '@/types/content'
-import { store } from './store'
+import { store, usingNetlifyBlobs } from './store'
 
 /** Everything editable in the admin, drafts and hidden rows included. Stored as one JSON document. */
 export type ContentDoc = PortfolioData & { updated_at?: string }
@@ -52,7 +52,17 @@ export function refreshSite() {
   }
 }
 
-/** Public, visitor-safe content, cached until the admin saves something. */
-export const getPortfolio = unstable_cache(async (): Promise<PortfolioData> => publicView((await readContent()).doc), ['portfolio-public'], {
-  tags: ['portfolio'],
-})
+/**
+ * Public, visitor-safe content. Cached and refreshed on every admin save; also re-read at most every
+ * 60 s, so pages built without access to Netlify Blobs (default content) correct themselves.
+ */
+export const getPortfolio = unstable_cache(
+  async (): Promise<PortfolioData> => {
+    if (process.env.NEXT_PHASE === 'phase-production-build' && process.env.NETLIFY && !usingNetlifyBlobs()) {
+      console.warn('[content] Netlify Blobs not available during this build: prerendering default content; pages refresh from Blobs at runtime.')
+    }
+    return publicView((await readContent()).doc)
+  },
+  ['portfolio-public'],
+  { tags: ['portfolio'], revalidate: 60 },
+)

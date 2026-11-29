@@ -25,12 +25,28 @@ export interface KV {
 
 const PREFIX = 'portfolio-'
 
+/** Netlify provides the Blobs context to functions at runtime; builds may not get it. */
 function netlifyAvailable() {
-  return Boolean(process.env.NETLIFY_BLOBS_CONTEXT || (process.env.NETLIFY && process.env.SITE_ID))
+  return Boolean(process.env.NETLIFY_BLOBS_CONTEXT || (globalThis as { netlifyBlobsContext?: unknown }).netlifyBlobsContext)
+}
+
+/**
+ * fetch for Netlify Blobs. Next.js patches global fetch and splits response bodies for its cache;
+ * the Blobs client discards "not found" answers with body.cancel(), which then never settles and the
+ * request hangs. So: use Next's original fetch, and give 404s an already-consumed empty body.
+ */
+const blobsFetch: typeof fetch = async (input, init) => {
+  const f = globalThis.fetch as typeof fetch & { _nextOriginalFetch?: typeof fetch }
+  const res = await (f._nextOriginalFetch ?? f)(input, { ...init, cache: 'no-store' })
+  if (res.status === 404 && res.body) {
+    await res.arrayBuffer().catch(() => undefined)
+    return new Response(null, { status: 404, statusText: res.statusText, headers: res.headers })
+  }
+  return res
 }
 
 function netlifyStore(name: StoreName): KV {
-  const s = getStore({ name: PREFIX + name, consistency: 'strong' })
+  const s = getStore({ name: PREFIX + name, consistency: 'strong', fetch: blobsFetch })
   return {
     async getJSON<T>(key: string) {
       const r = await s.getWithMetadata(key, { type: 'json' })
