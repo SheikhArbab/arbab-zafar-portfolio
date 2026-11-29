@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '@/lib/nav'
 import { ArrowUp } from 'lucide-react'
 import { usePortfolio } from '@/data/PortfolioContext'
 import { navSections } from '@/data/sections'

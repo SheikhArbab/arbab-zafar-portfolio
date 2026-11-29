@@ -1,114 +1,86 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
-import { supabase } from '@/lib/supabase'
+'use client'
+
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 
 /**
- * - 'enroll':    admin account without an authenticator yet: must set one up before anything else
- * - 'challenge': admin account with an authenticator: must enter a code
- * - 'ok':        session verified with the second factor (aal2)
- * The database enforces the same rule (is_admin() requires aal2), this only drives the UI.
+ * - 'enroll':    password OK, no authenticator yet: must set one up first
+ * - 'challenge': password OK, must enter the authenticator code
+ * - 'ok':        signed in with the second factor
+ * The server enforces the same rule on every admin request; this only drives the screens.
  */
 export type MfaStep = 'enroll' | 'challenge' | 'ok'
 
+interface SessionInfo {
+  user: { email: string }
+}
+
 interface AuthState {
-  session: Session | null
-  /** Signed-in account is listed in admin_users (it may still need its second factor). */
+  session: SessionInfo | null
   isAdminAccount: boolean
-  /** Full admin: admin account AND second factor verified. */
   isAdmin: boolean
   mfa: MfaStep
   loading: boolean
+  /** Kept for the reset screen API; password resets now arrive as /admin/login?reset=… */
   recovery: boolean
   clearRecovery: () => void
-  /** Re-evaluate after enrolling / verifying a factor. */
   refresh: () => Promise<void>
   signOut: () => Promise<void>
 }
 
+/** Fired by the data client when the server says the session is gone (expired or signed out elsewhere). */
+export const AUTH_EXPIRED = 'admin-auth-expired'
+
 const AuthCtx = createContext<AuthState | null>(null)
 
-/** Assurance level of a session, read from its (already verified) access token. */
-function aalOf(s: Session): string {
-  try {
-    const part = s.access_token.split('.')[1] ?? ''
-    return (JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { aal?: string }).aal ?? 'aal1'
-  } catch {
-    return 'aal1'
-  }
+interface SessionResponse {
+  signedIn: boolean
+  email?: string
+  mfa?: MfaStep
+  isAdmin?: boolean
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [isAdminAccount, setIsAdminAccount] = useState(false)
-  const [isAdmin, setIsAdmin] = useState(false)
-  const [mfa, setMfa] = useState<MfaStep>('enroll')
+  const [state, setState] = useState<{ session: SessionInfo | null; mfa: MfaStep; isAdmin: boolean }>({ session: null, mfa: 'enroll', isAdmin: false })
   const [loading, setLoading] = useState(true)
-  const [recovery, setRecovery] = useState(false)
 
-  // The user + assurance level already verified. Supabase re-emits SIGNED_IN when a tab regains
-  // focus; for the same user and level we must NOT flip back to "loading", which would unmount the
-  // dashboard and throw away unsaved edits in an open editor.
-  const verified = useRef<string | null>(null)
-
-  const check = useCallback(async (s: Session | null, force = false) => {
-    const sb = supabase
-    if (!sb) return
-    if (!s) {
-      verified.current = null
-      setSession(null)
-      setIsAdminAccount(false)
-      setIsAdmin(false)
-      setMfa('enroll')
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/session', { cache: 'no-store' })
+      const s = (await res.json()) as SessionResponse
+      setState(s.signedIn ? { session: { user: { email: s.email ?? '' } }, mfa: s.mfa ?? 'enroll', isAdmin: Boolean(s.isAdmin) } : { session: null, mfa: 'enroll', isAdmin: false })
+    } catch {
+      setState({ session: null, mfa: 'enroll', isAdmin: false })
+    } finally {
       setLoading(false)
-      return
     }
-    const key = `${s.user.id}:${aalOf(s)}`
-    if (!force && verified.current === key) {
-      setSession(s) // same user and level, fresh tokens: no re-verification, no remount
-      return
-    }
-    setLoading(true)
-    // Authorization is decided by the database (admin_users + aal2), not the client.
-    const [{ data: account }, { data: admin }, { data: level }] = await Promise.all([
-      sb.rpc('is_admin_account'),
-      sb.rpc('is_admin'),
-      sb.auth.mfa.getAuthenticatorAssuranceLevel(),
-    ])
-    verified.current = key
-    setSession(s)
-    setIsAdminAccount(account === true)
-    setIsAdmin(admin === true)
-    setMfa(level?.currentLevel === 'aal2' ? 'ok' : level?.nextLevel === 'aal2' ? 'challenge' : 'enroll')
-    setLoading(false)
   }, [])
 
   useEffect(() => {
-    if (!supabase) {
-      setLoading(false)
-      return
-    }
-    supabase.auth.getSession().then(({ data }) => check(data.session))
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
-      if (event === 'TOKEN_REFRESHED' && s && verified.current === `${s.user.id}:${aalOf(s)}`) return setSession(s)
-      // Run outside the auth callback: calling Supabase from inside it can deadlock the client.
-      setTimeout(() => void check(s), 0)
-    })
-    return () => sub.subscription.unsubscribe()
-  }, [check])
+    void refresh()
+    const onExpired = () => void refresh()
+    window.addEventListener(AUTH_EXPIRED, onExpired)
+    return () => window.removeEventListener(AUTH_EXPIRED, onExpired)
+  }, [refresh])
 
-  const refresh = useCallback(async () => {
-    const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
-    await check(data.session, true)
-  }, [check])
-
-  const signOut = async () => {
-    await supabase?.auth.signOut()
-  }
+  const signOut = useCallback(async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    setState({ session: null, mfa: 'enroll', isAdmin: false })
+  }, [])
 
   return (
     <AuthCtx.Provider
-      value={{ session, isAdminAccount, isAdmin, mfa, loading, recovery, clearRecovery: () => setRecovery(false), refresh, signOut }}
+      value={{
+        session: state.session,
+        // Only the admin account can sign in at all, so any session belongs to it.
+        isAdminAccount: Boolean(state.session),
+        isAdmin: state.isAdmin,
+        mfa: state.mfa,
+        loading,
+        recovery: false,
+        clearRecovery: () => {},
+        refresh,
+        signOut,
+      }}
     >
       {children}
     </AuthCtx.Provider>

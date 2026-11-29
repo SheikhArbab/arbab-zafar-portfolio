@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { MotionConfig } from 'framer-motion'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from '@/lib/nav'
 import { usePortfolio } from '@/data/PortfolioContext'
 import { useMotionLevel } from '@/lib/motion'
 import { useT } from '@/i18n'

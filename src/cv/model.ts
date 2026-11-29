@@ -1,5 +1,5 @@
 import type { PortfolioData } from '@/types/content'
-import { dictFor, intlLocale, localizePath, type Dict, type Locale } from '@/i18n'
+import { dictFor, intlLocale, localizePath, type Dict, type Locale } from '@/i18n/dict'
 import { siteUrl } from '@/seo/head'
 import { dateRange, safeUrl } from '@/lib/utils'
 import { socialHref } from '@/components/ui/BrandIcons'

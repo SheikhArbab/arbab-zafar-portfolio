@@ -141,7 +141,7 @@ export default function ProjectsPage() {
         ownedFiles={async (r) => {
           // Read the gallery fresh: images added in this session aren't in the list snapshot.
           const { data } = await requireSupabase().from('project_images').select('url').eq('project_id', r.id)
-          return [{ bucket: 'media' as const, url: r.thumbnail_url }, ...(data ?? []).map((i) => ({ bucket: 'media' as const, url: i.url as string }))]
+          return [{ bucket: 'media' as const, url: r.thumbnail_url }, ...((data ?? []) as { url: string }[]).map((i) => ({ bucket: "media" as const, url: i.url }))]
         }}
         editorExtra={(saved) => <Gallery project={saved} />}
         blank={() => ({

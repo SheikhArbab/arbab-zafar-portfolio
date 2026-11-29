@@ -49,7 +49,7 @@ export default function SeoPage() {
     <div>
       <PageHeader
         title="SEO"
-        description="Metadata, sitemap and robots are baked into prerendered HTML at build time. After changing these, click “Publish SEO build” on the Overview page."
+        description="Titles, descriptions, sitemap and robots for search engines. Changes go live as soon as you save."
       />
       <SingletonEditor table="site_settings" groups={groups} />
     </div>

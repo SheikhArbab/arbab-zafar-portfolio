@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { m } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from '@/lib/nav'
 import { usePortfolio } from '@/data/PortfolioContext'
 import { useLocalePath, useT } from '@/i18n'
 import { cn } from '@/lib/utils'

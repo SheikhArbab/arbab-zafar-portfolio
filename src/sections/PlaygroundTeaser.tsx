@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '@/lib/nav'
 import { ArrowUpRight, Bug, Gamepad2, Keyboard, Layers } from 'lucide-react'
 import { usePortfolio } from '@/data/PortfolioContext'
 import { Reveal } from '@/components/site/Reveal'

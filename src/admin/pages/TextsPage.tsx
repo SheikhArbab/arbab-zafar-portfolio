@@ -12,7 +12,6 @@ import { Spinner } from '@/components/ui/Spinner'
 import { PageHeader } from '../components/PageHeader'
 import { useTrackDirty } from '../lib/dirty'
 import { deepEqual } from '../lib/paths'
-import { triggerRebuild } from '../lib/rebuild'
 
 type Overrides = Record<Locale, Record<string, string>>
 
@@ -100,10 +99,6 @@ export default function TextsPage() {
     setBaseline(structuredClone(ui_text))
     setDraft(structuredClone(ui_text))
     toast.success('Saved. Visitors see the new text now.')
-    // Keep the prerendered pages (first paint, search engines) in sync.
-    triggerRebuild()
-      .then(() => toast.success('Static pages refresh in ~1–2 minutes.'))
-      .catch((e: unknown) => toast.error(`Rebuild failed: ${e instanceof Error ? e.message : 'unknown error'}. Use “Publish SEO build” on the Overview.`))
   }
 
   if (!baseline)

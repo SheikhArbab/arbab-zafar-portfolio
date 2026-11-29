@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { m } from 'framer-motion'
 import { ArrowDown, ArrowUpRight, ChevronDown, Download, FileText, MapPin } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from '@/lib/nav'
 import { usePortfolio } from '@/data/PortfolioContext'
 import { useMotionLevel } from '@/lib/motion'
 import { useTypewriter } from '@/lib/useTypewriter'

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import type { Factor } from '@supabase/supabase-js'
-import { requireSupabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { Panel } from './PageHeader'
 import { useConfirm } from './Confirm'
 import { EnrollSteps, startEnrollment } from '../pages/MfaGate'
+
+type Factor = { id: string; friendly_name: string; created_at: string; status: string }
 
 /** Authenticators on this admin account: add a backup device, remove extras (never the last one). */
 export function TwoStepSettings() {
@@ -17,8 +17,9 @@ export function TwoStepSettings() {
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
-    const { data } = await requireSupabase().auth.mfa.listFactors()
-    setFactors((data?.totp ?? []).filter((f) => f.status === 'verified'))
+    const res = await fetch('/api/auth/mfa/factors', { cache: 'no-store' })
+    const data = (await res.json().catch(() => ({}))) as { factors?: Factor[] }
+    setFactors(data.factors ?? [])
   }, [])
   useEffect(() => {
     void load()
@@ -38,8 +39,9 @@ export function TwoStepSettings() {
   const remove = async (f: Factor) => {
     if ((factors?.length ?? 0) <= 1) return toast.error('Keep at least one authenticator: two-step login is required.')
     if (!(await confirm({ title: `Remove “${f.friendly_name || 'authenticator'}”?`, description: 'Codes from that device will stop working.' }))) return
-    const { error } = await requireSupabase().auth.mfa.unenroll({ factorId: f.id })
-    if (error) return toast.error(error.message)
+    const res = await fetch(`/api/auth/mfa/factors?id=${encodeURIComponent(f.id)}`, { method: 'DELETE' })
+    const body = (await res.json().catch(() => ({}))) as { error?: string }
+    if (!res.ok) return toast.error(body.error || 'Could not remove the authenticator')
     toast.success('Authenticator removed')
     void load()
   }

@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from '@/lib/nav'
 import { localizePath, useLocale, useT, type Locale } from '@/i18n'
 import { cn } from '@/lib/utils'
 

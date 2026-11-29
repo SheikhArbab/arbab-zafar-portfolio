@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Download, FileText, Send } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from '@/lib/nav'
 import { usePortfolio } from '@/data/PortfolioContext'
 import { normalizeContact, validateContact, type ContactErrors, type ContactInput } from '@/lib/contact'
 import { cn, safeUrl } from '@/lib/utils'
@@ -16,7 +16,7 @@ import { useLocale, useLocalePath, useT } from '@/i18n'
 type Status = 'idle' | 'sending' | 'success' | 'error'
 type Errors = ContactErrors
 
-const TURNSTILE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
+const TURNSTILE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 declare global {
   interface Window {

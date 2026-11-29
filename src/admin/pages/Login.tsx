@@ -1,48 +1,64 @@
-import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+'use client'
+
+import { useEffect, useState, type FormEvent } from 'react'
+import { Navigate, useNavigate } from '@/lib/nav'
 import { Lock } from 'lucide-react'
-import { requireSupabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { FieldError, Input, Label } from '@/components/ui/Field'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '../lib/auth'
-import MfaGate from './MfaGate'
+
+async function post(url: string, body: unknown) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  return { ok: res.ok, data: (await res.json().catch(() => ({}))) as { error?: string; code?: string } }
+}
 
 export default function Login() {
-  const { session, mfa, loading, recovery, clearRecovery } = useAuth()
+  const { session, loading, refresh } = useAuth()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<'login' | 'reset'>('login')
+  const [mode, setMode] = useState<'login' | 'reset' | 'newPassword'>('login')
+  const [token, setToken] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
 
+  // Password-reset links arrive as /admin/login?reset=<token>.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('reset')
+    if (t) {
+      setToken(t)
+      setMode('newPassword')
+    }
+  }, [])
+
   // Signed in: /admin shows the two-step screen, the dashboard, or "access denied".
-  if (!loading && session && !recovery) return <Navigate to="/admin" replace />
-  // Password reset for an account with an authenticator: verify the code before changing the password.
-  if (!loading && session && recovery && mfa === 'challenge') return <MfaGate />
+  if (!loading && session && mode !== 'newPassword') return <Navigate to="/admin" replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
     setInfo('')
     setBusy(true)
-    const sb = requireSupabase()
     try {
-      if (recovery) {
+      if (mode === 'newPassword') {
         if (password.length < 10) throw new Error('Use at least 10 characters.')
-        const { error } = await sb.auth.updateUser({ password })
-        if (error) throw error
-        clearRecovery()
-        navigate('/admin')
+        const { ok, data } = await post('/api/auth/reset/confirm', { token, password, code })
+        if (!ok) throw new Error(data.error || 'Could not set the password.')
+        window.history.replaceState(null, '', '/admin/login')
+        setMode('login')
+        setPassword('')
+        setCode('')
+        setInfo('Password updated. Sign in with the new password.')
       } else if (mode === 'reset') {
-        const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin/login` })
-        if (error) throw error
-        setInfo('If that address belongs to an admin, a reset link is on its way.')
+        await post('/api/auth/reset/request', { email: email.trim() })
+        setInfo('If that address belongs to the admin, a reset link is on its way.')
       } else {
-        const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password })
-        if (error) throw new Error(error.code === 'invalid_credentials' ? 'Invalid credentials.' : error.message)
+        const { ok, data } = await post('/api/auth/login', { email: email.trim(), password })
+        if (!ok) throw new Error(data.error || 'Invalid credentials.')
+        await refresh()
         navigate('/admin')
       }
     } catch (err) {
@@ -61,31 +77,37 @@ export default function Login() {
             <Lock className="h-4 w-4" />
           </span>
           <div>
-            <h1 className="font-semibold text-white">{recovery ? 'Set a new password' : mode === 'reset' ? 'Reset password' : 'Admin access'}</h1>
-            <p className="font-mono text-[0.65rem] text-dim">auth://supabase · encrypted session</p>
+            <h1 className="font-semibold text-white">{mode === 'newPassword' ? 'Set a new password' : mode === 'reset' ? 'Reset password' : 'Admin access'}</h1>
+            <p className="font-mono text-[0.65rem] text-dim">password + two-step code</p>
           </div>
         </div>
 
         <div className="space-y-4">
-          {!recovery && (
+          {mode !== 'newPassword' && (
             <div>
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
           )}
-          {(recovery || mode === 'login') && (
+          {(mode === 'newPassword' || mode === 'login') && (
             <div>
-              <Label htmlFor="password">{recovery ? 'New password' : 'Password'}</Label>
-              <Input id="password" type="password" autoComplete={recovery ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Label htmlFor="password">{mode === 'newPassword' ? 'New password' : 'Password'}</Label>
+              <Input id="password" type="password" autoComplete={mode === 'newPassword' ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+          )}
+          {mode === 'newPassword' && (
+            <div>
+              <Label htmlFor="reset-code">Code from your authenticator app</Label>
+              <Input id="reset-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" />
             </div>
           )}
           <FieldError>{error}</FieldError>
           {info && <p className="text-xs text-accent">{info}</p>}
           <Button type="submit" className="w-full" disabled={busy}>
             {busy && <Spinner />}
-            {recovery ? 'Update password' : mode === 'reset' ? 'Send reset link' : 'Sign in'}
+            {mode === 'newPassword' ? 'Update password' : mode === 'reset' ? 'Send reset link' : 'Sign in'}
           </Button>
-          {!recovery && (
+          {mode !== 'newPassword' && (
             <button type="button" onClick={() => setMode(mode === 'login' ? 'reset' : 'login')} className="w-full text-center font-mono text-xs text-muted hover:text-accent">
               {mode === 'login' ? 'forgot password?' : '← back to sign in'}
             </button>

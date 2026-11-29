@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from '@/lib/nav'
 import { localeFromPath, localizePath } from '@/i18n/paths'
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
  */
 export function SectionLink({ id, className, children, onClick, ...rest }: Props) {
   const { pathname } = useLocation()
-  const home = localizePath('/', localeFromPath(pathname))
+  const home = localizePath('/', localeFromPath(pathname ?? '/'))
   if (pathname === home) {
     return (
       <a href={`#${id}`} className={className} onClick={onClick} {...rest}>

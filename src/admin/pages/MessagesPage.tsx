@@ -20,8 +20,7 @@ function NotificationSettings() {
   const test = async () => {
     setTesting(true)
     try {
-      const { data } = await requireSupabase().auth.getSession()
-      const res = await fetch('/api/notify-test', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` } })
+      const res = await fetch('/api/admin/notify-test', { method: 'POST' })
       const body = (await res.json().catch(() => ({}))) as { error?: string; to?: string; provider?: string }
       if (!res.ok) throw new Error(body.error || `Failed (${res.status})`)
       toast.success(`Test email sent to ${body.to} via ${body.provider}`)

@@ -1,5 +1,5 @@
 import type { PortfolioData, Project } from '@/types/content'
-import { dictFor, localizePath, type Locale } from '@/i18n'
+import { dictFor, localizePath, type Locale } from '@/i18n/dict'
 
 export interface HeadData {
   title: string
@@ -30,7 +30,7 @@ function alternatesFor(base: string, path: string) {
 const trimSlash = (u: string) => u.replace(/\/+$/, '')
 
 export function siteUrl(data: PortfolioData) {
-  const build = (import.meta.env.VITE_SITE_URL as string | undefined) || ''
+  const build = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || ''
   return trimSlash(build || data.settings.site_url || 'https://arbab-zafar.netlify.app')
 }
 
@@ -244,103 +244,4 @@ export function maintenanceHead(data: PortfolioData, locale: Locale = 'en'): Hea
 
 export function notFoundHead(data: PortfolioData, locale: Locale = 'en'): HeadData {
   return { ...homeHead(data, locale), title: `${dictFor(data, locale).seo.notFound} · ${data.settings.site_name}`, robots: 'noindex', canonical: '', alternates: [], jsonLd: [] }
-}
-
-const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-const ld = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c')
-
-/** Serialize head tags for the build-time prerenderer. */
-const OG_LOCALE: Record<Locale, string> = { en: 'en_GB', de: 'de_DE' }
-
-export function renderHeadTags(h: HeadData): string {
-  const tags = [
-    `<title>${esc(h.title)}</title>`,
-    `<meta name="description" content="${esc(h.description)}" />`,
-    h.keywords.length ? `<meta name="keywords" content="${esc(h.keywords.join(', '))}" />` : '',
-    `<meta name="robots" content="${esc(h.robots)}" />`,
-    h.canonical ? `<link rel="canonical" href="${esc(h.canonical)}" />` : '',
-    ...h.alternates.map((a) => `<link rel="alternate" hreflang="${esc(a.hreflang)}" href="${esc(a.href)}" />`),
-    `<meta property="og:locale" content="${OG_LOCALE[h.locale]}" />`,
-    `<meta property="og:locale:alternate" content="${OG_LOCALE[h.locale === 'de' ? 'en' : 'de']}" />`,
-    `<meta property="og:type" content="${h.type === 'article' ? 'article' : h.type}" />`,
-    `<meta property="og:site_name" content="${esc(h.siteName)}" />`,
-    `<meta property="og:title" content="${esc(h.title)}" />`,
-    `<meta property="og:description" content="${esc(h.description)}" />`,
-    `<meta property="og:url" content="${esc(h.canonical)}" />`,
-    h.image ? `<meta property="og:image" content="${esc(h.image)}" />` : '',
-    `<meta name="twitter:card" content="${h.image ? 'summary_large_image' : 'summary'}" />`,
-    `<meta name="twitter:title" content="${esc(h.title)}" />`,
-    `<meta name="twitter:description" content="${esc(h.description)}" />`,
-    h.image ? `<meta name="twitter:image" content="${esc(h.image)}" />` : '',
-    h.twitter ? `<meta name="twitter:site" content="${esc(h.twitter)}" />` : '',
-    h.favicon ? `<link rel="icon" href="${esc(h.favicon)}" />` : '',
-    ...h.jsonLd.map((o) => `<script type="application/ld+json">${ld(o)}</script>`),
-  ]
-  return tags.filter(Boolean).join('\n    ')
-}
-
-/** Client-side head management (keeps tags in sync on SPA navigation). */
-export function applyHead(h: HeadData) {
-  if (typeof document === 'undefined') return
-  document.title = h.title
-  const meta = (attr: 'name' | 'property', key: string, content: string | null) => {
-    let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
-    if (!content) {
-      el?.remove()
-      return
-    }
-    if (!el) {
-      el = document.createElement('meta')
-      el.setAttribute(attr, key)
-      document.head.appendChild(el)
-    }
-    el.content = content
-  }
-  const link = (rel: string, href: string | null) => {
-    let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)
-    if (!href) {
-      el?.remove()
-      return
-    }
-    if (!el) {
-      el = document.createElement('link')
-      el.rel = rel
-      document.head.appendChild(el)
-    }
-    el.href = href
-  }
-  meta('name', 'description', h.description)
-  meta('name', 'keywords', h.keywords.join(', ') || null)
-  meta('name', 'robots', h.robots)
-  meta('property', 'og:type', h.type)
-  meta('property', 'og:title', h.title)
-  meta('property', 'og:description', h.description)
-  meta('property', 'og:url', h.canonical)
-  meta('property', 'og:site_name', h.siteName)
-  meta('property', 'og:image', h.image)
-  meta('name', 'twitter:card', h.image ? 'summary_large_image' : 'summary')
-  meta('name', 'twitter:title', h.title)
-  meta('name', 'twitter:description', h.description)
-  meta('name', 'twitter:image', h.image)
-  link('canonical', h.canonical)
-  meta('property', 'og:locale', OG_LOCALE[h.locale])
-  meta('property', 'og:locale:alternate', OG_LOCALE[h.locale === 'de' ? 'en' : 'de'])
-  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((l) => l.remove())
-  for (const a of h.alternates) {
-    const l = document.createElement('link')
-    l.rel = 'alternate'
-    l.hreflang = a.hreflang
-    l.href = a.href
-    document.head.appendChild(l)
-  }
-  if (h.favicon) link('icon', h.favicon)
-  document.head.querySelectorAll('script[type="application/ld+json"]').forEach((s) => s.remove())
-  for (const o of h.jsonLd) {
-    const s = document.createElement('script')
-    s.type = 'application/ld+json'
-    s.textContent = JSON.stringify(o)
-    document.head.appendChild(s)
-  }
 }

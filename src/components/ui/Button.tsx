@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type AnchorHTMLAttributes, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 type Variant = 'primary' | 'outline' | 'ghost' | 'danger' | 'subtle'

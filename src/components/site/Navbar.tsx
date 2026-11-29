@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from '@/lib/nav'
 import { AnimatePresence, m } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { usePortfolio } from '@/data/PortfolioContext'

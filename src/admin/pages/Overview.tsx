@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '@/lib/nav'
 import { ArrowUpRight, Briefcase, Cpu, FolderGit2, Inbox, Rocket, ShieldCheck, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { requireSupabase } from '@/lib/supabase'
@@ -72,7 +72,7 @@ export default function Overview() {
         maintenance: Boolean(settings.data?.maintenance_mode),
         available: Boolean(profile.data?.is_available),
         lastUpdated,
-        cvs: (docs.data ?? []).map((d) => d.kind),
+        cvs: ((docs.data ?? []) as { kind: string }[]).map((d) => d.kind),
         recent: (recent.data ?? []) as ContactMessage[],
       })
     })()
@@ -82,9 +82,9 @@ export default function Overview() {
     setPublishing(true)
     try {
       await triggerRebuild()
-      toast.success('Rebuild triggered. SEO pages & sitemap will refresh in ~1–2 minutes.')
+      toast.success('All pages refreshed.')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Rebuild failed')
+      toast.error(e instanceof Error ? e.message : 'Refresh failed')
     } finally {
       setPublishing(false)
     }
@@ -111,7 +111,7 @@ export default function Overview() {
         description="Live numbers from your database. Content edits go live instantly; publish to refresh prerendered SEO pages."
         actions={
           <Button onClick={publish} disabled={publishing}>
-            {publishing ? <Spinner /> : <Rocket className="h-4 w-4" />} Publish SEO build
+            {publishing ? <Spinner /> : <Rocket className="h-4 w-4" />} Refresh all pages
           </Button>
         }
       />

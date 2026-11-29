@@ -1,6 +1,3 @@
-import { requireSupabase } from '@/lib/supabase'
-import { slugify } from '@/lib/utils'
-
 export type Bucket = 'media' | 'documents'
 
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif', 'image/svg+xml']
@@ -16,29 +13,27 @@ export function validateFile(file: File, kind: 'image' | 'pdf' | 'any') {
   return null
 }
 
+/** Uploads to the site's file store; returns the key and the /media/... URL it is served from. */
 export async function uploadFile(bucket: Bucket, folder: string, file: File) {
-  const sb = requireSupabase()
-  const dot = file.name.lastIndexOf('.')
-  const ext = dot > -1 ? file.name.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : 'bin'
-  const base = slugify(dot > -1 ? file.name.slice(0, dot) : file.name) || 'file'
-  const path = `${folder}/${Date.now().toString(36)}-${base}.${ext}`
-  const { error } = await sb.storage.from(bucket).upload(path, file, { cacheControl: '31536000', upsert: false, contentType: file.type })
-  if (error) throw error
-  const { data } = sb.storage.from(bucket).getPublicUrl(path)
-  return { path, url: data.publicUrl }
+  const form = new FormData()
+  form.set('file', file)
+  form.set('bucket', bucket)
+  form.set('folder', folder) // sanitised on the server
+  const res = await fetch('/api/admin/upload', { method: 'POST', body: form })
+  const body = (await res.json().catch(() => ({}))) as { path?: string; url?: string; error?: string }
+  if (!res.ok || !body.url) throw new Error(body.error || `Upload failed (${res.status})`)
+  return { path: body.path!, url: body.url }
 }
 
-/** Extract the object path if the URL points into one of our buckets. */
-export function pathFromPublicUrl(url: string | null | undefined, bucket: Bucket) {
+/** Key of an uploaded file from its URL (null for external URLs). */
+export function pathFromPublicUrl(url: string | null | undefined, _bucket?: Bucket) {
   if (!url) return null
-  const marker = `/storage/v1/object/public/${bucket}/`
-  const i = url.indexOf(marker)
-  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split('?')[0])
+  const i = url.indexOf('/media/')
+  return i === -1 ? null : decodeURIComponent(url.slice(i + 7).split('?')[0])
 }
 
-export async function removeFile(bucket: Bucket, pathOrUrl: string | null | undefined) {
-  const path = pathOrUrl?.startsWith('http') ? pathFromPublicUrl(pathOrUrl, bucket) : pathOrUrl
-  if (!path) return
-  const { error } = await requireSupabase().storage.from(bucket).remove([path])
-  if (error) console.warn('[storage] remove failed', error)
+export async function removeFile(_bucket: Bucket, pathOrUrl: string | null | undefined) {
+  if (!pathOrUrl || (!pathOrUrl.includes('/media/') && !/^(media|documents)\//.test(pathOrUrl))) return
+  const res = await fetch('/api/admin/files', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: pathOrUrl }) })
+  if (!res.ok) console.warn('[storage] remove failed', res.status)
 }

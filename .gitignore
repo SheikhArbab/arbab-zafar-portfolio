@@ -1,3 +1,22 @@
+# Dependencies & builds
+node_modules
+.next/
+next-env.d.ts
+dist
+dist-ssr
+*.local
+
+# Local data store used in development and tests (Netlify Blobs in production)
+.data/
+
+# Environment & local tooling
+.env
+.env.*
+!.env.example
+.netlify
+supabase/.branches
+supabase/.temp
+
 # Logs
 logs
 *.log
@@ -6,11 +25,6 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
 
 # Editor directories and files
 .vscode/*
@@ -23,10 +37,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment & local tooling
-.env
-.env.*
-!.env.example
-supabase/.temp
-supabase/.branches
-.netlify
+# TypeScript incremental build info
+*.tsbuildinfo

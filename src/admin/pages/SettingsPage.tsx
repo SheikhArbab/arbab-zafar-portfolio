@@ -2,7 +2,6 @@ import { PageHeader } from '../components/PageHeader'
 import { toast } from 'sonner'
 import { SingletonEditor, type FieldGroup } from '../components/SingletonEditor'
 import { TwoStepSettings } from '../components/TwoStepSettings'
-import { triggerRebuild } from '../lib/rebuild'
 
 const sections = ['about', 'experience', 'skills', 'projects', 'education', 'german', 'playground', 'contact'] as const
 
@@ -82,16 +81,7 @@ export default function SettingsPage() {
           groups={groups}
           onSaved={(row, previous) => {
             if (Boolean(row.maintenance_mode) === Boolean(previous?.maintenance_mode)) return
-            // Rebuild so the prerendered HTML (what crawlers and the first paint see) matches the switch.
-            triggerRebuild()
-              .then(() =>
-                toast.success(
-                  row.maintenance_mode
-                    ? 'Maintenance is ON: visitors see the holding page. Static pages refresh in ~1–2 minutes.'
-                    : 'Maintenance is OFF: the site is back. Static pages refresh in ~1–2 minutes.',
-                ),
-              )
-              .catch((e: unknown) => toast.error(`Saved, but the rebuild failed: ${e instanceof Error ? e.message : 'unknown error'}. Use “Publish SEO build” on the Overview.`))
+            toast.success(row.maintenance_mode ? 'Maintenance is ON: visitors see the holding page now.' : 'Maintenance is OFF: the site is back for everyone.')
           }}
         />
         <TwoStepSettings />

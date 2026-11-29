@@ -1,9 +1,6 @@
-import { requireSupabase } from '@/lib/supabase'
-
-/** Asks Netlify (via /api/rebuild) to rebuild the prerendered pages. Throws with a readable message. */
+/** Refreshes every cached page (admin saves already do this; kept for the Overview button). */
 export async function triggerRebuild() {
-  const { data } = await requireSupabase().auth.getSession()
-  const res = await fetch('/api/rebuild', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` } })
+  const res = await fetch('/api/admin/revalidate', { method: 'POST' })
   const body = (await res.json().catch(() => ({}))) as { error?: string }
-  if (!res.ok) throw new Error(body.error || `Rebuild failed (${res.status})`)
+  if (!res.ok) throw new Error(body.error || `Refresh failed (${res.status})`)
 }

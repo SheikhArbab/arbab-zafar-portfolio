@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '@/lib/nav'
 import { ArrowUpRight, FolderGit2 } from 'lucide-react'
 import { cn, liveLinkLabel, safeUrl } from '@/lib/utils'
 import { useLocalePath, useT } from '@/i18n'

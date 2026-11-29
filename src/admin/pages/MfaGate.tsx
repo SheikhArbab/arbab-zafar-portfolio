@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, Copy, KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
-import { requireSupabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { FieldError, Input, Label } from '@/components/ui/Field'
 import { Spinner } from '@/components/ui/Spinner'
@@ -36,16 +35,23 @@ function CodeInput({ value, onChange, onComplete }: { value: string; onChange: (
   )
 }
 
-/** Creates a fresh TOTP factor (dropping abandoned, unverified ones first). */
+async function post<T>(url: string, body: unknown): Promise<{ ok: boolean; data: T }> {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  return { ok: res.ok, data: (await res.json().catch(() => ({}))) as T }
+}
+
+/** Creates a fresh TOTP factor (the server drops abandoned, unverified ones). */
 export async function startEnrollment(friendlyName: string): Promise<Enrollment> {
-  const sb = requireSupabase()
-  const { data: list } = await sb.auth.mfa.listFactors()
-  for (const f of list?.all ?? []) {
-    if (f.status === 'unverified') await sb.auth.mfa.unenroll({ factorId: f.id })
-  }
-  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `${friendlyName} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}` })
-  if (error || !data) throw error ?? new Error('Could not start setup')
-  return { id: data.id, uri: data.totp.uri, secret: data.totp.secret }
+  const { ok, data } = await post<Enrollment & { error?: string }>('/api/auth/mfa/enroll', { name: friendlyName })
+  if (!ok || !data.secret) throw new Error(data.error || 'Could not start setup')
+  return { id: data.id, uri: data.uri, secret: data.secret }
+}
+
+/** Verifies a code for a pending factor (setup) or the account's authenticators (sign-in). */
+async function checkCode(code: string, factorId?: string): Promise<string | null> {
+  const { ok, data } = await post<{ error?: string; code?: string }>('/api/auth/mfa/verify', { code, factorId })
+  if (ok) return null
+  return data.code === 'mfa_verification_failed' ? 'mfa_verification_failed' : data.error || 'Verification failed'
 }
 
 export function EnrollSteps({ enrollment, onVerified }: { enrollment: Enrollment; onVerified: () => void }) {
@@ -58,10 +64,10 @@ export function EnrollSteps({ enrollment, onVerified }: { enrollment: Enrollment
     if (value.length !== 6 || busy) return
     setBusy(true)
     setError('')
-    const { error } = await requireSupabase().auth.mfa.challengeAndVerify({ factorId: enrollment.id, code: value })
+    const problem = await checkCode(value, enrollment.id)
     setBusy(false)
-    if (error) {
-      setError(error.code === 'mfa_verification_failed' ? 'That code is not right. Check the time on your phone and try the newest code.' : error.message)
+    if (problem) {
+      setError(problem === 'mfa_verification_failed' ? 'That code is not right. Check the time on your phone and try the newest code.' : problem)
       setCode('')
       return
     }
@@ -135,17 +141,10 @@ export default function MfaGate() {
     if (value.length !== 6 || busy) return
     setBusy(true)
     setError('')
-    const sb = requireSupabase()
-    const { data: list } = await sb.auth.mfa.listFactors()
-    const factor = list?.totp.find((f) => f.status === 'verified')
-    if (!factor) {
-      setBusy(false)
-      return setError('No authenticator found for this account.')
-    }
-    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code: value })
+    const problem = await checkCode(value)
     setBusy(false)
-    if (error) {
-      setError(error.code === 'mfa_verification_failed' ? 'Wrong code. Use the newest code from your authenticator app.' : error.message)
+    if (problem) {
+      setError(problem === 'mfa_verification_failed' ? 'Wrong code. Use the newest code from your authenticator app.' : problem)
       setCode('')
       return
     }
@@ -190,7 +189,7 @@ export default function MfaGate() {
               {busy && <Spinner />} Verify
             </Button>
             <p id="mfa-help" className="text-xs leading-relaxed text-dim">
-              Lost your phone? Use a backup authenticator if you added one. Otherwise the factor can be removed in the Supabase dashboard (Authentication → Users).
+              Lost your phone? Use a backup authenticator if you added one. Otherwise ask the site owner to reset two-step login (see the README).
             </p>
           </form>
         )}
