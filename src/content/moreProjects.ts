@@ -242,4 +242,49 @@ export const moreProjects: Extra[] = [
         'Ausgabenportal mit React und TypeScript für ein Kundenunternehmen, gemeinsam bei der Arbeit entwickelt: Rollenrechte, filterbare Ausgaben mit CSV-Export, Beleg-Uploads und englisch-arabische Beschriftungen.',
     },
   },
+  {
+    title: 'United Management Consulting',
+    slug: 'united-management-consulting',
+    category: 'Client Website',
+    is_featured: true,
+    started_on: '2025-04-04',
+    short_description:
+      'Website for a healthcare revenue-cycle company, built with React and TypeScript: animated service pages, a headless WordPress blog with visitor comments, Calendly demo booking and an Express email API.',
+    description: [
+      'United Management Consulting (UMC) helps medical practices with revenue cycle management: medical coding, authorization management and claims recovery. I built their website from scratch as a React + TypeScript single-page app, with pages for their solutions and services, the company, a “Kickstart your practice” offer, a blog and demo booking.',
+      'The blog runs on WordPress as a headless CMS: the site reads posts through the WordPress REST API, sanitises the HTML with DOMPurify and shows skeleton loaders while content arrives. For comments I wrote a small WordPress plugin that lets visitors comment without an account, while WordPress moderation stays in charge.',
+      'Contact, consultation and demo forms post to an Express + TypeScript API that sends the requests by email (Nodemailer templates), protected with Helmet and rate limiting. Visitors can also book a call through an embedded Calendly scheduler, and page views are tracked with Google Analytics 4.',
+    ].join('\n\n'),
+    role: 'I wrote every commit in the repository (138 of them): the React frontend and its animations, the Express email API, the headless WordPress integration and the custom comments plugin.',
+    key_features: [
+      'Animated hero with a particle field (tsParticles) and Framer Motion effects, plus a parallax project showcase on the About page',
+      'Headless WordPress blog over the REST API, with sanitised post HTML (DOMPurify) and shimmer skeletons while loading',
+      'Custom WordPress plugin “UMC Anonymous REST Comments”: visitors comment through the REST API without logging in, and WordPress moderation stays intact',
+      'Contact, consultation and demo-request forms sent through an Express + TypeScript email API (Nodemailer, Helmet, rate limiting)',
+      'Calendly booking embedded on the Book-a-demo page, plus an FAQ chat widget with ready answers',
+      'Tools-and-technologies logo marquee, stats, benefits and FAQ sections, and Google Analytics 4 page tracking on every route change',
+    ],
+    technologies: ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS', 'Framer Motion', 'tsParticles', 'React Router', 'WordPress (headless)', 'PHP', 'Node.js', 'Express', 'MongoDB', 'Nodemailer', 'Calendly', 'Google Analytics 4'],
+    live_url: 'https://unitedmanagementconsulting.com/',
+    thumbnail_url: '/media/media/projects/united-management-consulting/hero.jpg',
+    de: {
+      category: 'Kundenwebsite',
+      short_description:
+        'Website für ein Unternehmen im Revenue-Cycle-Management für Arztpraxen, gebaut mit React und TypeScript: animierte Leistungsseiten, ein Headless-WordPress-Blog mit Besucherkommentaren, Terminbuchung über Calendly und eine Express-API für E-Mails.',
+      description: [
+        'United Management Consulting (UMC) unterstützt Arztpraxen beim Revenue-Cycle-Management: medizinische Kodierung, Genehmigungsmanagement und die Durchsetzung offener Forderungen. Ich habe die Website von Grund auf als React- und TypeScript-Single-Page-App gebaut, mit Seiten zu Lösungen und Leistungen, zum Unternehmen, zum Angebot „Kickstart your practice“, einem Blog und einer Demo-Buchung.',
+        'Der Blog läuft auf WordPress als Headless-CMS: Die Website lädt die Beiträge über die WordPress-REST-API, bereinigt das HTML mit DOMPurify und zeigt Skeleton-Loader, solange Inhalte laden. Für Kommentare habe ich ein kleines WordPress-Plugin geschrieben, mit dem Besucher ohne Konto kommentieren können, während die Moderation in WordPress bleibt.',
+        'Kontakt-, Beratungs- und Demo-Formulare gehen an eine Express- und TypeScript-API, die die Anfragen per E-Mail versendet (Nodemailer-Vorlagen), abgesichert mit Helmet und Rate-Limiting. Besucher können außerdem über einen eingebetteten Calendly-Kalender direkt einen Termin buchen; Seitenaufrufe werden mit Google Analytics 4 erfasst.',
+      ].join('\n\n'),
+      role: 'Ich habe das gesamte Repository geschrieben (alle 138 Commits): das React-Frontend mit seinen Animationen, die Express-API für E-Mails, die Headless-WordPress-Anbindung und das eigene Kommentar-Plugin.',
+      key_features: [
+        'Animierter Hero mit Partikelfeld (tsParticles) und Framer-Motion-Effekten sowie eine Parallax-Projektgalerie auf der Über-uns-Seite',
+        'Headless-WordPress-Blog über die REST-API, mit bereinigtem Beitrags-HTML (DOMPurify) und Shimmer-Skeletons beim Laden',
+        'Eigenes WordPress-Plugin „UMC Anonymous REST Comments“: Besucher kommentieren über die REST-API ohne Anmeldung, die Moderation in WordPress bleibt erhalten',
+        'Kontakt-, Beratungs- und Demo-Formulare über eine Express- und TypeScript-E-Mail-API (Nodemailer, Helmet, Rate-Limiting)',
+        'Calendly-Terminbuchung auf der Demo-Seite sowie ein FAQ-Chat-Widget mit vorbereiteten Antworten',
+        'Logo-Laufband der eingesetzten Tools, Kennzahlen-, Vorteils- und FAQ-Bereiche sowie Seitenaufruf-Tracking mit Google Analytics 4 bei jedem Routenwechsel',
+      ],
+    },
+  },
 ]

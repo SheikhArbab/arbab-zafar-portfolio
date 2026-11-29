@@ -369,6 +369,7 @@ const proj = (i: number, p: Partial<Project> & Pick<Project, 'title' | 'slug'>):
 // Display order (first 5 featured ones fill the homepage grid).
 const PROJECT_ORDER = [
   'techflow-llc',
+  'united-management-consulting',
   'vehicle-importer-back-office-system',
   'sukna-capital-fintech-app',
   'sims-dashboard',
