@@ -8,3 +8,8 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
+
+# Run Next.js on Netlify's official runtime (server functions for API routes, ISR, revalidation).
+# Declared explicitly so every build uses it, not only builds where it is auto-detected.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
